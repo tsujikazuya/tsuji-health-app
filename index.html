@@ -284,7 +284,10 @@
     <div class="card">
       <h2>接続設定</h2>
       <div class="muted">接続状態：<b id="settingsConn">未接続（デモモード：この端末内に保存）</b></div>
-      <p class="muted">シート連携は index.html 先頭の CONFIG（GAS_URL と SHARED_KEY）を設定すると有効になります。手順は「設置手順.md」を参照してください。設定後はこのページの表示が「接続済み」に変わります。</p>
+      <p class="muted">合言葉（Code.gs の SHARED_KEY と同じ文字列）を入力して保存するとシート連携が有効になります。合言葉はこの端末内にのみ保存され、ページのソースには書かれていません。</p>
+      <label class="f">合言葉</label>
+      <input type="password" id="keySet" style="width:220px">
+      <button class="btn" style="margin-top:10px" onclick="saveKey()">合言葉を保存して接続</button>
     </div>
     <div class="card">
       <h2>PINロック（任意）</h2>
@@ -310,8 +313,8 @@
    未設定の間はデモモード（この端末の localStorage に保存）
    ============================================================ */
 const CONFIG = {
-  GAS_URL: "",
-  SHARED_KEY: ""
+  GAS_URL: "https://script.google.com/macros/s/AKfycbwXB4X210irE3k0N4IWdaNnWLXoemdSSAygqQv2WXc9y_8gvxgWwxmFoy2oiAei_lzKiw/exec",
+  SHARED_KEY: localStorage.getItem("hm_key") || ""
 };
 
 const TARGET = { kcal: 2650, protein: 135 };
@@ -977,6 +980,13 @@ function renderAll(){
 function currentPin(){
   const db = localDb();
   return (db.settings && db.settings.pin) || "";
+}
+function saveKey(){
+  const v = document.getElementById("keySet").value.trim();
+  if(!v){ toast("合言葉を入力してください"); return; }
+  localStorage.setItem("hm_key", v);
+  toast("合言葉を保存しました。再読み込みします");
+  setTimeout(()=>location.reload(), 600);
 }
 async function savePin(){
   const v = document.getElementById("pinSet").value.trim();
