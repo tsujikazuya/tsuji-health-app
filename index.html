@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>健康管理アプリ</title>
+<style>
+  :root{
+    --bg:#f4f6f4; --card:#fff; --ink:#1d2a22; --muted:#6b7a70;
+    --accent:#2e7d4f; --accent2:#e8710a; --line:#dde5de; --warn:#b3261e;
+    --chip:#eef4ef; --heavy:#fdeee2;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,Meiryo,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{position:sticky;top:0;z-index:20;background:var(--accent);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:17px;margin:0;font-weight:700}
+  header .datebox{margin-left:auto;display:flex;align-items:center;gap:6px}
+  header input[type=date]{border:none;border-radius:8px;padding:5px 6px;font-size:14px}
+  .badge{font-size:11px;background:#fff3cd;color:#7a5b00;border-radius:999px;padding:3px 9px;font-weight:700}
+  .badge.ok{background:#e2f2e6;color:#1e6b3c}
+  nav.tabs{position:sticky;top:49px;z-index:19;display:flex;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+  nav.tabs button{flex:1;min-width:64px;border:none;background:none;padding:11px 2px;font-size:13.5px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+  nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+  main{max-width:760px;margin:0 auto;padding:12px 12px 90px}
+  section.page{display:none}
+  section.page.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:12px}
+  .card h2{font-size:15.5px;margin:0 0 9px}
+  .card h3{font-size:14px;margin:12px 0 6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .big{font-size:22px;font-weight:800}
+  .muted{color:var(--muted);font-size:12.5px}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .spacer{flex:1}
+  .bar{height:9px;background:#e7ede8;border-radius:99px;overflow:hidden;margin:5px 0 3px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .bar.protein i{background:#3f7fbf}
+  .warnbox{background:#fdecea;color:var(--warn);border:1px solid #f3c1bd;border-radius:10px;padding:9px 11px;font-size:13.5px;font-weight:700;margin-top:8px}
+  .okbox{background:#e9f6ec;color:#1e6b3c;border-radius:10px;padding:8px 11px;font-size:13px;margin-top:8px}
+  label.f{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+  input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;font-size:15px;background:#fff}
+  input[type=checkbox]{width:20px;height:20px}
+  .btn{display:inline-block;border:none;border-radius:10px;background:var(--accent);color:#fff;padding:10px 16px;font-size:14.5px;font-weight:700;cursor:pointer}
+  .btn.sub{background:#eef4ef;color:var(--accent);border:1px solid var(--accent)}
+  .btn.ghost{background:none;color:var(--muted);border:1px solid var(--line)}
+  .btn.small{padding:6px 11px;font-size:13px}
+  .btn:disabled{opacity:.45}
+  .item{border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-bottom:8px;background:#fff}
+  .item .nm{font-weight:700}
+  .tag{display:inline-block;font-size:11px;background:var(--chip);color:var(--accent);border-radius:99px;padding:2px 8px;margin-right:4px}
+  .tag.cook{background:#e8f0fe;color:#3367b8}
+  .tag.deal{background:#fdeee2;color:var(--accent2);font-weight:700}
+  .heavyitem{background:var(--heavy)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  .thumb{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  dialog{border:none;border-radius:16px;max-width:520px;width:94vw;max-height:88vh;overflow:auto;padding:18px}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  #lockscreen{position:fixed;inset:0;background:var(--accent);z-index:99;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;gap:14px}
+  #lockscreen input{width:170px;text-align:center;font-size:22px;letter-spacing:8px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#20312a;color:#fff;padding:10px 18px;border-radius:99px;font-size:13.5px;opacity:0;transition:.25s;z-index:50;pointer-events:none}
+  .toast.show{opacity:1}
+  a{color:var(--accent)}
+  .exnum{font-size:12px;color:var(--muted)}
+  .done-mark{color:var(--accent);font-weight:800}
+</style>
+</head>
+<body>
+
+<div id="lockscreen">
+  <div style="font-size:19px;font-weight:800">健康管理アプリ</div>
+  <div style="font-size:13px">PINを入力してください</div>
+  <input type="password" id="pinInput" inputmode="numeric" maxlength="4" placeholder="••••">
+  <button class="btn" style="background:#fff;color:var(--accent)" onclick="tryUnlock()">開く</button>
+  <div id="pinError" style="font-size:13px;color:#ffd9d4"></div>
+</div>
+
+<header>
+  <h1>健康管理</h1>
+  <span id="connBadge" class="badge">未接続（デモ）</span>
+  <div class="datebox">
+    <button class="btn small sub" onclick="shiftDate(-1)">◀</button>
+    <input type="date" id="datePick" onchange="setDate(this.value)">
+    <button class="btn small sub" onclick="shiftDate(1)">▶</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="home" class="on" onclick="showTab('home')">ホーム</button>
+  <button data-tab="meals" onclick="showTab('meals')">食事</button>
+  <button data-tab="training" onclick="showTab('training')">トレーニング</button>
+  <button data-tab="flyer" onclick="showTab('flyer')">チラシ</button>
+  <button data-tab="history" onclick="showTab('history')">履歴</button>
+  <button data-tab="settings" onclick="showTab('settings')">設定</button>
+</nav>
+
+<main>
+  <!-- ホーム -->
+  <section class="page on" id="page-home">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="muted" id="homeDateLabel"></div>
+          <div class="big">ローテーション <span id="homeRotation">-</span> の日</div>
+        </div>
+        <div class="spacer"></div>
+        <div style="text-align:right">
+          <div class="muted">バイク（目標 <span id="bikeTargetLabel">60</span>分）</div>
+          <div class="big"><span id="homeBike">0</span><span style="font-size:14px"> 分</span></div>
+        </div>
+      </div>
+      <div id="kneeWarnHome"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>朝チェックイン</h2>
+        <div id="homeCheckin" class="muted">未入力</div>
+        <button class="btn small" style="margin-top:8px" onclick="showTab('home');document.getElementById('checkinCard').scrollIntoView({behavior:'smooth'})">入力する</button>
+      </div>
+      <div class="card">
+        <h2>トレーニング</h2>
+        <div class="big"><span id="homeTrainDone">0</span><span style="font-size:14px"> / 13 種目</span></div>
+        <div class="muted" id="homeTrainNote"></div>
+        <button class="btn small" style="margin-top:8px" onclick="showTab('training')">開く</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>食事（目標 2,650 kcal ／ タンパク質 135 g）</h2>
+      <div class="row"><span>カロリー</span><span class="spacer"></span><b><span id="homeKcal">0</span> / 2,650 kcal</b><span class="muted">残り <span id="homeKcalLeft">2,650</span></span></div>
+      <div class="bar"><i id="barKcal" style="width:0%"></i></div>
+      <div class="row"><span>タンパク質</span><span class="spacer"></span><b><span id="homeProtein">0</span> / 135 g</b><span class="muted">残り <span id="homeProteinLeft">135</span> g</span></div>
+      <div class="bar protein"><i id="barProtein" style="width:0%"></i></div>
+      <div class="row" style="margin-top:6px"><span>今日の食費</span><span class="spacer"></span><b><span id="homeCost">0</span> 円</b></div>
+    </div>
+
+    <div class="card" id="checkinCard">
+      <h2>朝チェックイン入力</h2>
+      <div class="grid2">
+        <div><label class="f">体重（kg）※データとして記録</label><input type="number" step="0.1" id="ciWeight"></div>
+        <div><label class="f">睡眠（時間）</label><input type="number" step="0.5" id="ciSleep"></div>
+        <div><label class="f">体調（0〜10）</label><input type="number" min="0" max="10" id="ciCondition"></div>
+        <div><label class="f">膝の痛み（0〜10）</label><input type="number" min="0" max="10" id="ciKnee"></div>
+        <div><label class="f">体脂肪率（％・任意）</label><input type="number" step="0.1" id="ciBodyfat"></div>
+        <div><label class="f">ウエスト（cm・週1回、基準85cm）</label><input type="number" step="0.1" id="ciWaist"></div>
+      </div>
+      <label class="f">メモ</label><input type="text" id="ciNote">
+      <div id="kneeWarnForm"></div>
+      <button class="btn" style="margin-top:10px" onclick="saveCheckin()">チェックインを保存</button>
+    </div>
+
+    <div class="card">
+      <h2>バイク（エアロバイク）</h2>
+      <div class="row">
+        <input type="number" id="bikeInput" style="width:110px" min="0" placeholder="分">
+        <button class="btn small" onclick="addBike(30)">＋30分</button>
+        <button class="btn small sub" onclick="saveBikeFromInput()">入力値を保存</button>
+      </div>
+      <div class="muted" style="margin-top:6px">Zone 2（会話できる強さ）。Cの日は目標30分、それ以外は60分。</div>
+    </div>
+  </section>
+
+  <!-- 食事 -->
+  <section class="page" id="page-meals">
+    <div class="card">
+      <h2>今日の食事</h2>
+      <div id="mealList"></div>
+      <div class="row" style="margin-top:6px"><b>合計</b><span class="spacer"></span><span id="mealTotals"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>食事を追加</h2>
+      <div class="row">
+        <select id="mealType" style="width:110px">
+          <option>朝食</option><option>昼食</option><option>夕食</option><option>間食</option>
+        </select>
+        <label class="row" style="gap:5px;font-size:13px"><input type="checkbox" id="easyMode" checked onchange="renderLibrary()">簡単調理モード（調理なし・レンジ・ワンパン優先）</label>
+      </div>
+      <h3>メニュー帳から選ぶ</h3>
+      <div class="row">
+        <input type="text" id="libSearch" placeholder="検索（品名・店名）" oninput="renderLibrary()" style="flex:1">
+        <select id="libCookFilter" style="width:130px" onchange="renderLibrary()">
+          <option value="">調理：すべて</option><option>そのまま</option><option>レンジのみ</option><option>ワンパン</option>
+        </select>
+      </div>
+      <div id="libraryList" style="margin-top:8px"></div>
+      <h3>自分で入力</h3>
+      <div class="grid2">
+        <div><label class="f">品名</label><input type="text" id="cmName"></div>
+        <div><label class="f">店</label><input type="text" id="cmStore"></div>
+        <div><label class="f">kcal</label><input type="number" id="cmKcal"></div>
+        <div><label class="f">タンパク質（g）</label><input type="number" id="cmProtein"></div>
+        <div><label class="f">価格（円）</label><input type="number" id="cmPrice"></div>
+        <div><label class="f">調理レベル</label><select id="cmCook"><option>そのまま</option><option>レンジのみ</option><option>ワンパン</option><option>簡単調理あり</option></select></div>
+      </div>
+      <label class="f">写真（任意）</label>
+      <input type="file" id="cmPhoto" accept="image/*" capture="environment">
+      <div class="muted">写真は接続時にドライブへ保存されます。未接続（デモ）ではこの端末内にのみ残ります。AIによる自動推定はこの版にはありません（数値はメニュー帳／手入力で入れます）。</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" onclick="addCustomMeal(false)">食事に追加</button>
+        <button class="btn sub" onclick="addCustomMeal(true)">メニュー帳にも登録</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>提案（残りから組み合わせ）</h2>
+      <div class="grid2">
+        <div><label class="f">狙うタンパク質（g）</label><input type="number" id="sgProtein"></div>
+        <div><label class="f">kcal上限</label><input type="number" id="sgKcal"></div>
+        <div><label class="f">予算（円）</label><input type="number" id="sgBudget" placeholder="例：900"></div>
+        <div><label class="f">食事</label><select id="sgMeal"><option>夕食</option><option>昼食</option><option>朝食</option><option>間食</option></select></div>
+      </div>
+      <button class="btn" style="margin-top:10px" onclick="runSuggest()">組み合わせを出す</button>
+      <div id="suggestOut" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>簡単レシピ（10分以内・3手順以内）</h2>
+      <div id="recipeList"></div>
+    </div>
+
+    <div class="card">
+      <h2>コスパ ランキング（メニュー帳）</h2>
+      <div id="cospaList"></div>
+    </div>
+  </section>
+
+  <!-- トレーニング -->
+  <section class="page" id="page-training">
+    <div class="card">
+      <div class="row"><h2 style="margin:0">今日のトレーニング</h2><span class="spacer"></span><span class="tag" id="trainRotationTag"></span></div>
+      <div class="muted" id="trainFocusNote" style="margin-top:6px"></div>
+      <div id="kneeWarnTrain"></div>
+      <div id="exerciseList" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>メイン種目の推移</h2>
+      <div id="liftProgress" class="muted">記録がたまると表示されます</div>
+    </div>
+  </section>
+
+  <!-- チラシ -->
+  <section class="page" id="page-flyer">
+    <div class="card">
+      <h2>チラシ・お得情報</h2>
+      <div class="muted">価格はチラシ掲載の目安です。<b>店頭価格が優先</b>です。特売は下の「現在の特売」に表示されます（シートの flyer_deals から読み込み）。</div>
+    </div>
+    <div id="storeCards"></div>
+    <div class="card">
+      <h2>現在の特売（期限内のみ）</h2>
+      <div id="dealList"></div>
+      <h3>特売を手入力（日出屋など）</h3>
+      <div class="grid2">
+        <div><label class="f">店</label><select id="dlStore"></select></div>
+        <div><label class="f">品名</label><input type="text" id="dlItem"></div>
+        <div><label class="f">特売価格（円）</label><input type="number" id="dlPrice"></div>
+        <div><label class="f">通常価格（円・任意）</label><input type="number" id="dlRegular"></div>
+        <div><label class="f">開始日</label><input type="date" id="dlStart"></div>
+        <div><label class="f">終了日</label><input type="date" id="dlEnd"></div>
+        <div><label class="f">タンパク質（g・任意）</label><input type="number" id="dlProtein"></div>
+        <div><label class="f">出典URL（任意）</label><input type="text" id="dlSource"></div>
+      </div>
+      <label class="f">メモ</label><input type="text" id="dlNote">
+      <button class="btn" style="margin-top:10px" onclick="saveDeal()">特売を保存</button>
+    </div>
+  </section>
+
+  <!-- 履歴 -->
+  <section class="page" id="page-history">
+    <div class="card">
+      <h2>履歴（直近60日）</h2>
+      <div id="weekAvg" class="muted" style="margin-bottom:8px"></div>
+      <div style="overflow-x:auto"><table id="historyTable">
+        <thead><tr><th>日付</th><th>体重</th><th>kcal</th><th>蛋白g</th><th>食費</th><th>筋トレ</th><th>バイク</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="page" id="page-settings">
+    <div class="card">
+      <h2>接続設定</h2>
+      <div class="muted">接続状態：<b id="settingsConn">未接続（デモモード：この端末内に保存）</b></div>
+      <p class="muted">シート連携は index.html 先頭の CONFIG（GAS_URL と SHARED_KEY）を設定すると有効になります。手順は「設置手順.md」を参照してください。設定後はこのページの表示が「接続済み」に変わります。</p>
+    </div>
+    <div class="card">
+      <h2>PINロック（任意）</h2>
+      <div class="muted">4桁PINを設定すると、起動時にロック画面が出ます。空欄で保存すると無効（初期状態）になります。</div>
+      <label class="f">新しいPIN（4桁・空欄で無効化）</label>
+      <input type="password" id="pinSet" inputmode="numeric" maxlength="4" style="width:160px">
+      <button class="btn" style="margin-top:10px" onclick="savePin()">PINを保存</button>
+    </div>
+    <div class="card">
+      <h2>目標</h2>
+      <div class="muted">カロリー 2,650 kcal／日、タンパク質 135 g／日（固定表示）。体重は目標ではなく記録データとして扱います。</div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONFIG ★ここを設定するとシート連携が有効になります
+   GAS_URL    : Apps Script ウェブアプリの /exec URL
+   SHARED_KEY : Code.gs の SHARED_KEY と同じ文字列
+   未設定の間はデモモード（この端末の localStorage に保存）
+   ============================================================ */
+const CONFIG = {
+  GAS_URL: "",
+  SHARED_KEY: ""
+};
+
+const TARGET = { kcal: 2650, protein: 135 };
+const ROTATION_START = "2026-12-24"; // この日が A
+const LS_KEY = "tsuji_health_v1";
+
+/* ---------- 店舗（チラシリンクは2026年12月に公開ページで確認） ---------- */
+const STORES = [
+  { name:"スーパージャンボ", area:"羽衣", flyer:"https://tokubai.co.jp/%E3%81%98%E3%82%83%E3%82%93%E3%81%BC%E9%A3%9F%E9%AE%AE%E9%A4%A8/21724", note:"じゃんぼ食鮮館 羽衣店。鮮魚・肉の特売が強い（トクバイ掲載）。" },
+  { name:"日出屋", area:"羽衣", flyer:"", note:"日之出屋 羽衣店。ウェブチラシは限定的なため、特売は手入力で登録してください。" },
+  { name:"オークワ", area:"羽衣", flyer:"https://tokubai.co.jp/%E3%82%AA%E3%83%BC%E3%82%AF%E3%83%AF/8589", note:"オークワ 高石羽衣店。ポイントデー・月間得だ値が恒例（2026年12月時点のパターン）。" },
+  { name:"コノミヤ", area:"高石", flyer:"https://tokubai.co.jp/%E3%82%B3%E3%83%8E%E3%83%9F%E3%83%A4/73626", note:"コノミヤ アプラ高石店（アプラたかいし内）。月曜の割引が恒例（2026年12月時点のパターン）。" },
+  { name:"ライフ", area:"高石", flyer:"https://tokubai.co.jp/%E3%83%A9%E3%82%A4%E3%83%95/2410", note:"ライフ 高石店。米・主食のセール（いちばん祭など）が目当て。" },
+  { name:"関西スーパー", area:"高石", flyer:"https://tokubai.co.jp/%E9%96%A2%E8%A5%BF%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC/13378", note:"関西スーパー 高石駅前店。22時まで営業で買い足し向き。ポイント倍率日・曜日別の特売日あり（2026年12月時点のパターン）。" },
+  { name:"サンディ", area:"高石", flyer:"https://tokubai.co.jp/%E3%82%B5%E3%83%B3%E3%83%87%E3%82%A3/13375", note:"サンディ 高石駅前店。炭水化物・主食が最安水準（2026年12月時点のパターン）。現金中心。" }
+];
+
+/* ---------- メニュー帳プリセット（数値はすべて目安） ---------- */
+/* cook: そのまま / レンジのみ / ワンパン / 簡単調理あり */
+const LIBRARY_PRESETS = [
+  {name:"焼き魚弁当（サケ）", store:"関西スーパー", kcal:650, protein:32, price:598, cook:"そのまま"},
+  {name:"鶏むねサラダチキン", store:"コンビニ", kcal:120, protein:24, price:258, cook:"そのまま"},
+  {name:"ゆで卵 2個パック", store:"コンビニ", kcal:140, protein:12, price:180, cook:"そのまま"},
+  {name:"ギリシャヨーグルト（高タンパク）", store:"コンビニ", kcal:110, protein:12, price:170, cook:"そのまま"},
+  {name:"プロテインドリンク（15g）", store:"コンビニ", kcal:120, protein:15, price:210, cook:"そのまま"},
+  {name:"親子丼", store:"なか卯", kcal:673, protein:30, price:480, cook:"そのまま"},
+  {name:"鶏唐揚げ定食", store:"なか卯", kcal:890, protein:38, price:690, cook:"そのまま"},
+  {name:"若鶏グリル定食（ご飯少なめ想定）", store:"サイゼリヤ", kcal:720, protein:42, price:600, cook:"そのまま"},
+  {name:"ミラノ風ドリア", store:"サイゼリヤ", kcal:520, protein:17, price:300, cook:"そのまま"},
+  {name:"豆腐パック（絹・300g）", store:"サンディ", kcal:170, protein:15, price:79, cook:"そのまま"},
+  {name:"納豆 3パック", store:"サンディ", kcal:270, protein:15, price:98, cook:"そのまま"},
+  {name:"パックごはん 200g", store:"サンディ", kcal:336, protein:5, price:128, cook:"レンジのみ"},
+  {name:"冷凍ブロッコリー 300g", store:"業務系・スーパー", kcal:100, protein:9, price:198, cook:"レンジのみ"},
+  {name:"サバ缶（水煮）", store:"コノミヤ", kcal:210, protein:17, price:158, cook:"そのまま"},
+  {name:"ツナ缶（水煮）", store:"コノミヤ", kcal:80, protein:12, price:118, cook:"そのまま"},
+  {name:"鶏むね肉 100g（生・調理後目安）", store:"スーパージャンボ", kcal:110, protein:23, price:78, cook:"ワンパン"},
+  {name:"鶏もも肉 100g（生・調理後目安）", store:"ライフ", kcal:200, protein:17, price:98, cook:"ワンパン"},
+  {name:"豚こま切れ 100g（生・調理後目安）", store:"ライフ", kcal:240, protein:14, price:108, cook:"ワンパン"},
+  {name:"焼き魚（塩サバ・惣菜）", store:"オークワ", kcal:280, protein:22, price:298, cook:"レンジのみ"},
+  {name:"厚揚げ焼き（惣菜）", store:"日出屋", kcal:240, protein:13, price:198, cook:"レンジのみ"},
+  {name:"冷奴セット（豆腐+めかぶ）", store:"日出屋", kcal:150, protein:11, price:178, cook:"そのまま"},
+  {name:"カット野菜サラダ", store:"オークワ", kcal:40, protein:2, price:128, cook:"そのまま"},
+  {name:"牛乳 1000ml（1杯200ml換算）", store:"関西スーパー", kcal:134, protein:7, price:228, cook:"そのまま"},
+  {name:"卵 10個パック（1個換算）", store:"関西スーパー", kcal:76, protein:6, price:28, cook:"レンジのみ"},
+  {name:"即席みそ汁", store:"サンディ", kcal:35, protein:2, price:30, cook:"レンジのみ"},
+  {name:"冷凍うどん 1玉", store:"サンディ", kcal:240, protein:5, price:45, cook:"レンジのみ"},
+  {name:"バナナ 1本", store:"スーパージャンボ", kcal:86, protein:1, price:60, cook:"そのまま"},
+  {name:"木綿豆腐ハンバーグ（惣菜）", store:"コノミヤ", kcal:320, protein:18, price:298, cook:"レンジのみ"},
+  {name:"焼き鳥盛り合わせ（惣菜・5本）", store:"スーパージャンボ", kcal:450, protein:35, price:498, cook:"レンジのみ"},
+  {name:"海鮮丼（惣菜）", store:"オークワ", kcal:560, protein:28, price:680, cook:"そのまま"}
+];
+
+/* ---------- 簡単レシピ（全て10分以内・3手順以内） ---------- */
+const RECIPES = [
+  {name:"レンジ蒸し鶏むね＋冷凍ブロッコリー", time:8, kcal:330, protein:38, cost:280, cook:"レンジのみ",
+   ingredients:[{n:"鶏むね肉",s:"スーパージャンボ"},{n:"冷凍ブロッコリー",s:"関西スーパー"},{n:"ポン酢",s:"各店"}],
+   steps:["鶏むねにフォークで穴を開け、塩少々をふる","耐熱皿に鶏とブロッコリーを入れ、ふんわりラップで600W 5分","切ってポン酢をかける"]},
+  {name:"サバ缶＋豆腐＋パックごはん", time:5, kcal:640, protein:34, cost:360, cook:"レンジのみ",
+   ingredients:[{n:"サバ缶（水煮）",s:"コノミヤ"},{n:"豆腐",s:"サンディ"},{n:"パックごはん",s:"サンディ"}],
+   steps:["パックごはんをレンジで温める","豆腐を崩してごはんにのせる","サバ缶を汁ごとかけ、しょうゆ少々"]},
+  {name:"ツナ缶と卵のワンパン炒め", time:7, kcal:420, protein:26, cost:300, cook:"ワンパン",
+   ingredients:[{n:"ツナ缶",s:"コノミヤ"},{n:"卵2個",s:"関西スーパー"},{n:"冷凍ほうれん草",s:"各店"}],
+   steps:["フライパンでほうれん草を炒める","ツナを油ごと入れ、溶き卵を回しかける","半熟で火を止め、ごはんにのせる"]},
+  {name:"納豆キムチ豆腐丼", time:4, kcal:480, protein:24, cost:260, cook:"そのまま",
+   ingredients:[{n:"納豆",s:"サンディ"},{n:"キムチ",s:"コノミヤ"},{n:"豆腐",s:"サンディ"},{n:"パックごはん",s:"サンディ"}],
+   steps:["ごはんを温める","納豆とキムチを混ぜる","豆腐と一緒にごはんへ"]},
+  {name:"ギリシャヨーグルト＋冷凍ベリー", time:2, kcal:210, protein:15, cost:320, cook:"そのまま",
+   ingredients:[{n:"ギリシャヨーグルト",s:"コンビニ"},{n:"冷凍ミックスベリー",s:"各店"}],
+   steps:["ヨーグルトにベリーをのせる","（任意）はちみつ小さじ1"]},
+  {name:"惣菜焼き魚＋パックごはん＋即席みそ汁", time:6, kcal:650, protein:29, cost:460, cook:"レンジのみ",
+   ingredients:[{n:"焼き魚（惣菜）",s:"オークワ"},{n:"パックごはん",s:"サンディ"},{n:"即席みそ汁",s:"サンディ"}],
+   steps:["焼き魚とごはんをレンジで温める","みそ汁にお湯を注ぐ"]},
+  {name:"サラダチキンとカット野菜のポン酢和え", time:3, kcal:190, protein:26, cost:390, cook:"そのまま",
+   ingredients:[{n:"サラダチキン",s:"コンビニ"},{n:"カット野菜",s:"オークワ"}],
+   steps:["サラダチキンをほぐす","カット野菜と和えてポン酢"]},
+  {name:"レンジ温泉卵のせ冷奴＋めかぶ", time:5, kcal:230, protein:16, cost:230, cook:"レンジのみ",
+   ingredients:[{n:"豆腐",s:"サンディ"},{n:"卵",s:"関西スーパー"},{n:"めかぶパック",s:"各店"}],
+   steps:["小さい器に卵と水大さじ2、600W 50秒で温泉卵","豆腐にめかぶと温泉卵をのせる","しょうゆ少々"]},
+  {name:"ワンパン豚もやし炒め", time:9, kcal:430, protein:24, cost:290, cook:"ワンパン",
+   ingredients:[{n:"豚こま切れ",s:"ライフ"},{n:"もやし",s:"ライフ"},{n:"焼肉のたれ",s:"各店"}],
+   steps:["豚肉を炒める","もやしを加えて強火2分","たれを絡める"]},
+  {name:"サバ缶みそ煮＋冷凍ほうれん草のレンジ和え", time:6, kcal:380, protein:25, cost:310, cook:"レンジのみ",
+   ingredients:[{n:"サバ缶（みそ煮）",s:"コノミヤ"},{n:"冷凍ほうれん草",s:"各店"}],
+   steps:["ほうれん草をレンジ解凍して水気を切る","サバ缶と和える","ごはんと一緒に"]},
+  {name:"豆腐と卵のレンジ茶碗蒸し風", time:8, kcal:260, protein:19, cost:180, cook:"レンジのみ",
+   ingredients:[{n:"絹豆腐",s:"サンディ"},{n:"卵",s:"関西スーパー"},{n:"白だし",s:"各店"}],
+   steps:["豆腐をなめらかに崩し、卵と白だし小さじ2＋水100mlを混ぜる","耐熱容器で600W 3分、様子を見て追加1分","そのまま食べる"]},
+  {name:"プロテイン＋バナナ＋牛乳（間食）", time:2, kcal:300, protein:27, cost:220, cook:"そのまま",
+   ingredients:[{n:"プロテインパウダー",s:"常備"},{n:"バナナ",s:"スーパージャンボ"},{n:"牛乳",s:"関西スーパー"}],
+   steps:["牛乳200mlにプロテインを溶かす","バナナと一緒に"]}
+];
+
+/* ---------- 種目定義 ---------- */
+/* heavy: ローテ別の本気種目キー。note: フォームメモ */
+const CORE_EXERCISES = [
+  {key:"squat",  name:"スミススクワット", target:"大腿四頭筋・臀筋", note:"足は少し前、ストッパーは膝が痛くない深さに。痛み3超で中止。"},
+  {key:"bench",  name:"スミスベンチプレス", target:"大胸筋", note:"ストッパーは胸の少し上。肩甲骨を寄せて胸を張る。基準：60kg×8×3（2026-12-24）。"},
+  {key:"row",    name:"スミスベントオーバーロー", target:"背中（広背筋・僧帽筋）", note:"上体は床と45度ほど。バーはへその下へ引く。腰を丸めない。"},
+  {key:"rdl",    name:"スミスルーマニアンデッドリフト", target:"ハム・臀筋・脊柱起立筋", note:"膝は軽く曲げ固定、股関節を後ろへ。バーは脚に沿わせて膝下まで。"},
+  {key:"press",  name:"スミスショルダープレス", target:"三角筋", note:"バーは顎の下から頭上へ。腰を反らしすぎない。"},
+  {key:"legext", name:"レッグエクステンション", target:"大腿四頭筋", note:"可動域は90°→45°のみ（伸ばし切らない）。中負荷、痛み3超で中止。"},
+  {key:"legcurl",name:"レッグカール", target:"ハムストリングス", note:"腰を浮かさず、かかとをお尻へ。反動を使わない。"},
+  {key:"dragcurl",name:"スミスドラッグカール", target:"上腕二頭筋", note:"バーを体の前面に沿わせて引き上げる。肘はやや後ろへ。"},
+  {key:"closegrip",name:"スミスナローベンチ", target:"上腕三頭筋", note:"手幅は肩幅。肘を開かず、胸の上で押し切る。"},
+  {key:"calf",   name:"スミスカーフレイズ", target:"ふくらはぎ", note:"段差の端でかかとを深く下げ、ゆっくり上げる。"}
+];
+const CABLE_BY_ROTATION = {
+  A:[{key:"c_fly",name:"ケーブルフライ",target:"大胸筋",note:"胸の前で弧を描く。肩が前に出ない範囲で。"},
+     {key:"c_pressdown",name:"トライセプスプレスダウン",target:"上腕三頭筋",note:"肘を体側に固定し、前腕だけ動かす。"},
+     {key:"c_lateral",name:"ケーブルサイドレイズ",target:"三角筋中部",note:"肘を遠くへ運ぶイメージ。小指側を少し上へ。"}],
+  B:[{key:"c_lat",name:"ラットプルダウン",target:"広背筋",note:"胸を張り、バーを鎖骨へ。体を倒しすぎない。"},
+     {key:"c_facepull",name:"フェイスプル",target:"三角筋後部・肩甲帯",note:"ロープを額の高さへ、肘は高く保つ。肩の保険。"},
+     {key:"c_curl",name:"ケーブルカール",target:"上腕二頭筋",note:"肘を固定し、最後まで収縮させる。"}],
+  C:[{key:"c_pullthrough",name:"ケーブルプルスルー",target:"臀筋・ハム",note:"股関節の折りたたみで引く。腕は振り子にするだけ。"},
+     {key:"c_wood",name:"ウッドチョッパー",target:"体幹（腹斜筋）",note:"腕ではなく体幹の回旋で動かす。膝は軽く曲げる。"},
+     {key:"c_facepull",name:"フェイスプル（軽）",target:"三角筋後部・肩甲帯",note:"軽めにフォーム重視。"}],
+  D:[{key:"c_facepull",name:"フェイスプル",target:"三角筋後部・肩甲帯",note:"軽め。肩周りの血流と姿勢リセット。"},
+     {key:"c_lateral",name:"ケーブルサイドレイズ（軽）",target:"三角筋中部",note:"軽めに回数を多めに。"},
+     {key:"c_pressdown",name:"トライセプスプレスダウン（軽）",target:"上腕三頭筋",note:"軽め。肘の固定を意識。"}]
+};
+const HEAVY_BY_ROTATION = {
+  A:["bench","press","closegrip"],
+  B:["row","rdl","dragcurl"],
+  C:["squat","legext","legcurl","calf"],
+  D:[]
+};
+const FOCUS_NOTE = {
+  A:"本気：ベンチ／ショルダープレス／ナローベンチ（3〜4セット×8〜12回、RIR1〜3）。他は2セット・50〜60%。",
+  B:"本気：ロー／RDL／ドラッグカール。他は2セット・50〜60%。",
+  C:"本気：スクワット／レッグエクステンション／レッグカール／カーフ。他は2セット・50〜60%。バイクは30分軽め。",
+  D:"全部軽めの日（回復日）。フォームと血流だけ。"
+};
+</script>
+<script>
+/* ============================================================
+   アプリ本体ロジック
+   ============================================================ */
+const connected = () => !!(CONFIG.GAS_URL && CONFIG.SHARED_KEY);
+let curDate = todayStr();
+let dayData = { checkin:null, meals:[], workouts:[], bike_minutes:0 };
+let dealsCache = [];
+let exercisePrev = {};   // key -> {weight_kg, reps, sets, date}
+let exerciseLogCache = {}; // key -> [records]
+
+/* ---------- 日付・ローテーション ---------- */
+function todayStr(){ const d=new Date(); return fmtDate(d); }
+function fmtDate(d){ const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,"0"), dd=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${dd}`; }
+function parseDate(s){ const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function rotationOf(dateStr){
+  const diff = Math.round((parseDate(dateStr) - parseDate(ROTATION_START)) / 86400000);
+  const idx = ((diff % 4) + 4) % 4;
+  return "ABCD"[idx];
+}
+function bikeTarget(dateStr){ return rotationOf(dateStr) === "C" ? 30 : 60; }
+function exercisesOf(dateStr){
+  const rot = rotationOf(dateStr);
+  return CORE_EXERCISES.concat(CABLE_BY_ROTATION[rot]);
+}
+function isHeavy(dateStr, key){ return (HEAVY_BY_ROTATION[rotationOf(dateStr)]||[]).includes(key); }
+
+/* ---------- ローカル（デモ）ストレージ ---------- */
+function loadLocal(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveLocal(db){ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+function localDb(){
+  const db = loadLocal();
+  db.checkins = db.checkins || {};
+  db.meals = db.meals || [];
+  db.workouts = db.workouts || [];
+  db.bike = db.bike || {};
+  db.deals = db.deals || [];
+  db.library = db.library || [];
+  db.settings = db.settings || {};
+  // ベンチ基準（2026-12-24）を初期記録として投入
+  if(!db.workouts.some(w => w.date === "2026-12-24" && w.exercise === "スミスベンチプレス")){
+    db.workouts.push({date:"2026-12-24", exercise:"スミスベンチプレス", weight_kg:60, reps:8, sets:3, done:"TRUE", rotation_day:"A"});
+    saveLocal(db);
+  }
+  return db;
+}
+function libraryAll(){
+  const db = localDb();
+  return LIBRARY_PRESETS.concat(db.library || []);
+}
+
+/* ---------- GAS API ---------- */
+async function api(action, payload){
+  const res = await fetch(CONFIG.GAS_URL, {
+    method:"POST",
+    headers:{ "Content-Type":"text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ key: CONFIG.SHARED_KEY, action }, payload||{}))
+  });
+  const j = await res.json();
+  if(!j.ok) throw new Error(j.error || "APIエラー");
+  return j.data;
+}
+
+/* ---------- 日データの取得 ---------- */
+async function loadDay(){
+  if(connected()){
+    try{ dayData = await api("getDay", { date: curDate }); }
+    catch(e){ toast("シートから読み込めませんでした: " + e.message); dayData = {checkin:null,meals:[],workouts:[],bike_minutes:0}; }
+  } else {
+    const db = localDb();
+    dayData = {
+      checkin: db.checkins[curDate] || null,
+      meals: db.meals.filter(m => m.date === curDate),
+      workouts: db.workouts.filter(w => w.date === curDate),
+      bike_minutes: db.bike[curDate] || 0
+    };
+  }
+  await loadExercisePrev();
+  renderAll();
+}
+
+async function loadExercisePrev(){
+  exercisePrev = {}; exerciseLogCache = {};
+  const names = exercisesOf(curDate).map(e => e.name);
+  if(connected()){
+    for(const nm of names){
+      try{
+        const log = await api("getExerciseLog", { exercise: nm, limit: 30 });
+        exerciseLogCache[nm] = log;
+        const past = log.filter(r => r.date < curDate);
+        if(past.length) exercisePrev[nm] = past[0];
+      }catch(e){ /* 前回記録が取れなくても続行 */ }
+    }
+  } else {
+    const db = localDb();
+    for(const nm of names){
+      const log = db.workouts.filter(w => w.exercise === nm).sort((a,b)=> a.date < b.date ? 1 : -1);
+      exerciseLogCache[nm] = log;
+      const past = log.filter(r => r.date < curDate);
+      if(past.length) exercisePrev[nm] = past[0];
+    }
+  }
+}
+
+/* ---------- チェックイン ---------- */
+async function saveCheckin(){
+  const rec = {
+    date: curDate,
+    weight: val("ciWeight"), sleep_h: val("ciSleep"), condition: val("ciCondition"),
+    knee_pain: val("ciKnee"), bodyfat_pct: val("ciBodyfat"), waist_cm: val("ciWaist"),
+    note: document.getElementById("ciNote").value || ""
+  };
+  if(connected()){ await api("saveCheckin", rec); }
+  else { const db = localDb(); db.checkins[curDate] = rec; saveLocal(db); }
+  toast("チェックインを保存しました");
+  loadDay();
+}
+function val(id){ const v = document.getElementById(id).value; return v === "" ? "" : Number(v); }
+
+/* ---------- バイク ---------- */
+async function saveBike(minutes){
+  if(connected()){ await api("saveBike", { date: curDate, minutes }); }
+  else { const db = localDb(); db.bike[curDate] = minutes; saveLocal(db); }
+  loadDay();
+}
+function addBike(m){ saveBike((Number(dayData.bike_minutes)||0) + m); toast("バイク +" + m + "分"); }
+function saveBikeFromInput(){
+  const v = Number(document.getElementById("bikeInput").value);
+  if(isNaN(v)) return;
+  saveBike(v); toast("バイク時間を保存しました");
+}
+
+/* ---------- 食事 ---------- */
+async function addMeal(rec){
+  rec.date = curDate;
+  rec.datetime = rec.datetime || new Date().toISOString();
+  if(connected()){ await api("addMeal", rec); }
+  else { const db = localDb(); db.meals.push(rec); saveLocal(db); }
+  loadDay();
+}
+async function deleteMeal(dt){
+  if(connected()){ await api("deleteMeal", { date: curDate, datetime: dt }); }
+  else { const db = localDb(); db.meals = db.meals.filter(m => !(m.date === curDate && m.datetime === dt)); saveLocal(db); }
+  loadDay();
+}
+function mealTotals(){
+  const t = { kcal:0, protein:0, cost:0 };
+  (dayData.meals||[]).forEach(m => { t.kcal += Number(m.kcal)||0; t.protein += Number(m.protein)||0; t.cost += Number(m.price)||0; });
+  return t;
+}
+
+async function addCustomMeal(alsoLibrary){
+  const name = document.getElementById("cmName").value.trim();
+  if(!name){ toast("品名を入れてください"); return; }
+  const rec = {
+    meal_type: document.getElementById("mealType").value,
+    name,
+    store: document.getElementById("cmStore").value.trim(),
+    kcal: Number(document.getElementById("cmKcal").value)||0,
+    protein: Number(document.getElementById("cmProtein").value)||0,
+    price: Number(document.getElementById("cmPrice").value)||0,
+    cooking_level: document.getElementById("cmCook").value,
+    photo_url: ""
+  };
+  const file = document.getElementById("cmPhoto").files[0];
+  if(file){
+    try{
+      const dataUrl = await downscaleToJpeg(file);
+      if(connected()){
+        const base64 = dataUrl.split(",")[1];
+        const up = await api("uploadPhoto", { data_base64: base64, filename: "meal_" + Date.now() + ".jpg" });
+        rec.photo_url = up.url;
+      } else {
+        rec.photo_url = dataUrl; // デモ：端末内のみ
+      }
+    }catch(e){ toast("写真の処理に失敗しました（写真なしで保存します）"); }
+  }
+  if(alsoLibrary){
+    const db = localDb();
+    db.library.push({ name: rec.name, store: rec.store, kcal: rec.kcal, protein: rec.protein, price: rec.price, cook: rec.cooking_level });
+    saveLocal(db);
+  }
+  await addMeal(rec);
+  toast("食事を追加しました");
+  ["cmName","cmStore","cmKcal","cmProtein","cmPrice"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("cmPhoto").value = "";
+}
+
+function downscaleToJpeg(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1600;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+/* ---------- 画面描画：食事 ---------- */
+function renderMeals(){
+  const list = document.getElementById("mealList");
+  const meals = dayData.meals || [];
+  if(!meals.length){ list.innerHTML = '<div class="muted">まだ記録がありません</div>'; }
+  else{
+    list.innerHTML = meals.map(m => `
+      <div class="item"><div class="row">
+        ${m.photo_url ? `<img class="thumb" src="${escapeHtml(m.photo_url)}" alt="">` : ""}
+        <div><span class="tag">${escapeHtml(m.meal_type||"")}</span><span class="nm">${escapeHtml(m.name||"")}</span>
+        <div class="muted">${Number(m.kcal)||0} kcal ／ 蛋白 ${Number(m.protein)||0} g ／ ${Number(m.price)||0} 円 ${m.store ? "／ " + escapeHtml(m.store) : ""} ${m.cooking_level ? "／ " + escapeHtml(m.cooking_level) : ""}</div></div>
+        <span class="spacer"></span>
+        <button class="btn small ghost" onclick="deleteMeal('${escapeHtml(m.datetime||"")}')">削除</button>
+      </div></div>`).join("");
+  }
+  const t = mealTotals();
+  document.getElementById("mealTotals").textContent = `${t.kcal} kcal ／ 蛋白 ${t.protein} g ／ ${t.cost} 円`;
+}
+
+function renderLibrary(){
+  const q = (document.getElementById("libSearch").value || "").toLowerCase();
+  const cookF = document.getElementById("libCookFilter").value;
+  const easy = document.getElementById("easyMode").checked;
+  let items = libraryAll().map((it, i) => Object.assign({ _i:i }, it));
+  if(q) items = items.filter(it => (it.name + it.store).toLowerCase().includes(q));
+  if(cookF) items = items.filter(it => it.cook === cookF);
+  if(easy) items.sort((a,b) => cookRank(a.cook) - cookRank(b.cook));
+  document.getElementById("libraryList").innerHTML = items.map(it => `
+    <div class="item"><div class="row">
+      <div><span class="nm">${escapeHtml(it.name)}</span> <span class="tag">${escapeHtml(it.store)}</span><span class="tag cook">${escapeHtml(it.cook)}</span>
+      <div class="muted">${it.kcal} kcal ／ 蛋白 ${it.protein} g ／ ${it.price} 円（目安）／ コスパ ${cospa(it).toFixed(1)} g/100円</div></div>
+      <span class="spacer"></span>
+      <button class="btn small" onclick="addFromLibrary(${it._i})">追加</button>
+    </div></div>`).join("") || '<div class="muted">該当なし</div>';
+}
+function cookRank(c){ return { "そのまま":0, "レンジのみ":1, "ワンパン":2, "簡単調理あり":3 }[c] ?? 4; }
+function cospa(it){ return it.price > 0 ? (it.protein / it.price * 100) : 0; }
+async function addFromLibrary(i){
+  const it = libraryAll()[i];
+  await addMeal({ meal_type: document.getElementById("mealType").value, name: it.name, store: it.store,
+    kcal: it.kcal, protein: it.protein, price: it.price, cooking_level: it.cook, photo_url: "" });
+  toast(it.name + " を追加しました");
+}
+/* ---------- 提案 ---------- */
+function runSuggest(){
+  const t = mealTotals();
+  const pTarget = Number(document.getElementById("sgProtein").value) || Math.max(0, TARGET.protein - t.protein);
+  const kcalCap = Number(document.getElementById("sgKcal").value) || Math.max(0, TARGET.kcal - t.kcal);
+  const budget = Number(document.getElementById("sgBudget").value) || 0;
+  const meal = document.getElementById("sgMeal").value;
+  // 予算がタイト（タンパク質1gあたり15円未満）ならコスパ優先
+  const tight = budget > 0 && pTarget > 0 && (budget / pTarget) < 15;
+  let pool = libraryAll().slice();
+  pool.sort((a,b) => tight ? cospa(b) - cospa(a) : (b.protein / Math.max(1,b.kcal)) - (a.protein / Math.max(1,a.kcal)));
+  const picked = []; let pk = 0, pp = 0, pc = 0;
+  for(const it of pool){
+    if(pp >= pTarget) break;
+    if(pk + it.kcal > kcalCap && picked.length) continue;
+    if(budget && pc + it.price > budget) continue;
+    picked.push(it); pk += it.kcal; pp += it.protein; pc += it.price;
+  }
+  const out = document.getElementById("suggestOut");
+  if(!picked.length){ out.innerHTML = '<div class="muted">条件に合う組み合わせが見つかりませんでした</div>'; return; }
+  out.innerHTML = picked.map(it => `
+    <div class="item"><div class="row"><div><span class="nm">${escapeHtml(it.name)}</span>
+    <div class="muted">${it.kcal} kcal ／ 蛋白 ${it.protein} g ／ ${it.price} 円 ／ ${escapeHtml(it.store)}</div></div>
+    <span class="spacer"></span><button class="btn small" onclick='addMealFromSuggest(${JSON.stringify(it.name)},${JSON.stringify(it.store)},${it.kcal},${it.protein},${it.price},${JSON.stringify(it.cook)},${JSON.stringify(meal)})'>追加</button></div></div>`).join("")
+    + `<div class="muted">合計：${pk} kcal ／ 蛋白 ${pp} g ／ ${pc} 円${tight ? "（コスパ優先で並べました）" : ""}</div>`;
+}
+async function addMealFromSuggest(name, store, kcal, protein, price, cook, meal){
+  await addMeal({ meal_type: meal, name, store, kcal, protein, price, cooking_level: cook, photo_url: "" });
+  toast(name + " を追加しました");
+}
+
+/* ---------- レシピ ---------- */
+function recipeDealFlag(r){
+  const names = r.ingredients.map(i => i.n);
+  const hit = dealsCache.find(d => names.some(n => (d.item||"").includes(n) || n.includes((d.item||"").slice(0,3)) ));
+  return hit || null;
+}
+function renderRecipes(){
+  document.getElementById("recipeList").innerHTML = RECIPES.map((r, i) => {
+    const deal = recipeDealFlag(r);
+    return `<div class="item">
+      <div class="row"><span class="nm">${escapeHtml(r.name)}</span><span class="tag cook">${escapeHtml(r.cook)}</span><span class="tag">${r.time}分</span>
+      ${deal ? `<span class="tag deal">特売中：${escapeHtml(deal.item)} ${Number(deal.price)||""}円（${escapeHtml(deal.store)}）</span>` : ""}</div>
+      <div class="muted">${r.kcal} kcal ／ 蛋白 ${r.protein} g ／ 約${r.cost}円 ／ コスパ ${(r.protein/Math.max(1,r.cost)*100).toFixed(1)} g/100円</div>
+      <div class="muted">材料：${r.ingredients.map(x => `${escapeHtml(x.n)}（${escapeHtml(x.s)}）`).join("、")}</div>
+      <ol style="margin:6px 0 6px 18px;padding:0;font-size:13.5px">${r.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+      <button class="btn small" onclick="logRecipe(${i})">この食事を記録</button>
+    </div>`;
+  }).join("");
+}
+async function logRecipe(i){
+  const r = RECIPES[i];
+  await addMeal({ meal_type: document.getElementById("mealType").value, name: r.name, store: "自宅（簡単レシピ）",
+    kcal: r.kcal, protein: r.protein, price: r.cost, cooking_level: r.cook, photo_url: "" });
+  toast(r.name + " を記録しました");
+}
+
+/* ---------- コスパ ---------- */
+function renderCospa(){
+  const items = libraryAll().filter(it => it.price > 0 && it.protein > 0)
+    .sort((a,b) => cospa(b) - cospa(a)).slice(0, 10);
+  document.getElementById("cospaList").innerHTML =
+    "<table><thead><tr><th>品名</th><th>蛋白g/100円</th><th>蛋白10gあたり</th><th>価格</th></tr></thead><tbody>"
+    + items.map(it => `<tr><td>${escapeHtml(it.name)}<div class="muted">${escapeHtml(it.store)}</div></td><td>${cospa(it).toFixed(1)} g</td><td>${Math.round(it.price / it.protein * 10)} 円</td><td>${it.price} 円</td></tr>`).join("")
+    + "</tbody></table><div class='muted'>数値は目安。タンパク質単価が安い順。</div>";
+}
+
+/* ---------- トレーニング ---------- */
+function renderTraining(){
+  const rot = rotationOf(curDate);
+  document.getElementById("trainRotationTag").textContent = "ローテーション " + rot;
+  document.getElementById("trainFocusNote").textContent = FOCUS_NOTE[rot];
+  const knee = dayData.checkin ? Number(dayData.checkin.knee_pain) : NaN;
+  const kneeWarn = !isNaN(knee) && knee >= 4;
+  document.getElementById("kneeWarnTrain").innerHTML = kneeWarn
+    ? '<div class="warnbox">膝の痛みが4以上です。今日のスクワットとレッグエクステンションは可動域運動のみにしてください。</div>' : "";
+
+  const saved = {};
+  (dayData.workouts || []).forEach(w => saved[w.exercise] = w);
+  const exs = exercisesOf(curDate);
+  document.getElementById("exerciseList").innerHTML = exs.map(ex => {
+    const heavy = isHeavy(curDate, ex.key);
+    const sv = saved[ex.name] || {};
+    const prev = exercisePrev[ex.name];
+    const done = sv.done === true || sv.done === "TRUE";
+    const mobilityOnly = kneeWarn && (ex.key === "squat" || ex.key === "legext");
+    return `<div class="item ${heavy ? "heavyitem" : ""}">
+      <div class="row"><span class="nm">${escapeHtml(ex.name)}</span>
+        ${heavy ? '<span class="tag deal">本気の日</span>' : '<span class="tag">軽め 2セット 50〜60%</span>'}
+        ${done ? '<span class="done-mark">✓ 完了</span>' : ""}
+        ${mobilityOnly ? '<span class="tag" style="background:#fdecea;color:var(--warn)">今日は可動域のみ</span>' : ""}
+      </div>
+      <div class="muted">${escapeHtml(ex.target)}｜${escapeHtml(ex.note)}</div>
+      <div class="muted">前回：${prev ? `${prev.date} ／ ${prev.weight_kg}kg × ${prev.reps}回 × ${prev.sets}セット` : "記録なし"}</div>
+      <div class="row" style="margin-top:6px">
+        <input type="number" step="0.5" placeholder="kg" style="width:84px" id="w_${ex.key}" value="${sv.weight_kg ?? ""}">
+        <span>×</span>
+        <input type="number" placeholder="回" style="width:64px" id="r_${ex.key}" value="${sv.reps ?? ""}">
+        <span>×</span>
+        <input type="number" placeholder="セット" style="width:64px" id="s_${ex.key}" value="${sv.sets ?? ""}">
+        <label class="row" style="gap:4px"><input type="checkbox" id="d_${ex.key}" ${done ? "checked" : ""}>完了</label>
+        <button class="btn small" onclick="saveWorkout('${ex.key}','${escapeHtml(ex.name)}')">保存</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  // メイン種目の推移（ベンチ）
+  const log = (exerciseLogCache["スミスベンチプレス"] || []).slice().sort((a,b)=> a.date < b.date ? -1 : 1);
+  document.getElementById("liftProgress").innerHTML = log.length
+    ? log.slice(-10).map(r => `${r.date}：${r.weight_kg}kg × ${r.reps} × ${r.sets}`).join("<br>")
+    : "記録がたまると表示されます";
+}
+async function saveWorkout(key, name){
+  const rec = {
+    date: curDate, exercise: name,
+    weight_kg: document.getElementById("w_" + key).value,
+    reps: document.getElementById("r_" + key).value,
+    sets: document.getElementById("s_" + key).value,
+    done: document.getElementById("d_" + key).checked,
+    rotation_day: rotationOf(curDate)
+  };
+  rec.weight_kg = rec.weight_kg === "" ? "" : Number(rec.weight_kg);
+  rec.reps = rec.reps === "" ? "" : Number(rec.reps);
+  rec.sets = rec.sets === "" ? "" : Number(rec.sets);
+  if(connected()){ await api("saveWorkout", rec); }
+  else {
+    const db = localDb();
+    const i = db.workouts.findIndex(w => w.date === curDate && w.exercise === name);
+    const row = Object.assign({}, rec, { done: rec.done ? "TRUE" : "FALSE" });
+    if(i >= 0) db.workouts[i] = row; else db.workouts.push(row);
+    saveLocal(db);
+  }
+  toast(name + " を保存しました");
+  loadDay();
+}
+
+/* ---------- チラシ ---------- */
+function renderStores(){
+  document.getElementById("storeCards").innerHTML = STORES.map(s => `
+    <div class="card"><div class="row"><b>${escapeHtml(s.name)}</b><span class="tag">${escapeHtml(s.area)}</span><span class="spacer"></span>
+    ${s.flyer ? `<a href="${s.flyer}" target="_blank" rel="noopener">チラシを見る ↗</a>` : '<span class="muted">ウェブチラシなし</span>'}</div>
+    <div class="muted" style="margin-top:4px">${escapeHtml(s.note)}</div></div>`).join("");
+  const sel = document.getElementById("dlStore");
+  sel.innerHTML = STORES.map(s => `<option>${escapeHtml(s.name)}</option>`).join("");
+}
+async function loadDeals(){
+  if(connected()){
+    try{ dealsCache = await api("getFlyerDeals", {}); }catch(e){ dealsCache = []; }
+  } else {
+    const db = localDb();
+    const today = todayStr();
+    dealsCache = (db.deals || []).filter(d => !d.period_end || d.period_end >= today);
+  }
+  renderDeals(); renderRecipes();
+}
+function renderDeals(){
+  const el = document.getElementById("dealList");
+  if(!dealsCache.length){ el.innerHTML = '<div class="muted">現在表示できる特売はありません（手入力で追加できます）</div>'; return; }
+  el.innerHTML = dealsCache.map((d, i) => `
+    <div class="item"><div class="row"><div><span class="tag">${escapeHtml(d.store||"")}</span><span class="nm">${escapeHtml(d.item||"")}</span>
+    <div class="muted">${Number(d.price)||0} 円 ${d.regular_price ? `（通常 ${Number(d.regular_price)} 円）` : ""} ／ ${escapeHtml(d.period_start||"")} 〜 ${escapeHtml(d.period_end||"")}
+    ${d.protein_g ? `／ 蛋白 ${d.protein_g} g` : ""} ${d.source_url ? `／ <a href="${escapeHtml(d.source_url)}" target="_blank" rel="noopener">出典</a>` : ""}</div></div>
+    <span class="spacer"></span>
+    <button class="btn small" onclick="dealToMeal(${i})">食事に追加</button>
+    <button class="btn small sub" onclick="dealToLibrary(${i})">メニュー帳へ</button>
+    </div></div>`).join("");
+}
+async function saveDeal(){
+  const rec = {
+    store: document.getElementById("dlStore").value,
+    item: document.getElementById("dlItem").value.trim(),
+    price: document.getElementById("dlPrice").value,
+    regular_price: document.getElementById("dlRegular").value,
+    period_start: document.getElementById("dlStart").value,
+    period_end: document.getElementById("dlEnd").value,
+    protein_g: document.getElementById("dlProtein").value,
+    source_url: document.getElementById("dlSource").value.trim(),
+    note: document.getElementById("dlNote").value.trim()
+  };
+  if(!rec.item){ toast("品名を入れてください"); return; }
+  ["price","regular_price","protein_g"].forEach(k => rec[k] = rec[k] === "" ? "" : Number(rec[k]));
+  if(connected()){ await api("saveFlyerDeal", rec); }
+  else { const db = localDb(); db.deals.push(rec); saveLocal(db); }
+  toast("特売を保存しました");
+  loadDeals();
+}
+async function dealToMeal(i){
+  const d = dealsCache[i];
+  await addMeal({ meal_type: document.getElementById("mealType").value, name: d.item, store: d.store,
+    kcal: 0, protein: Number(d.protein_g)||0, price: Number(d.price)||0, cooking_level: "そのまま", photo_url: "" });
+  toast("食事に追加しました（kcalは必要に応じて修正してください）");
+  showTab("meals");
+}
+function dealToLibrary(i){
+  const d = dealsCache[i];
+  const db = localDb();
+  db.library.push({ name: d.item, store: d.store, kcal: 0, protein: Number(d.protein_g)||0, price: Number(d.price)||0, cook: "そのまま" });
+  saveLocal(db);
+  renderLibrary(); renderCospa();
+  toast("メニュー帳に追加しました");
+}
+
+/* ---------- 履歴 ---------- */
+async function loadHistory(){
+  let rows = [];
+  if(connected()){
+    try{ rows = await api("getHistory", { days: 60 }); }catch(e){ rows = []; }
+  } else {
+    const db = localDb();
+    const map = {};
+    const slot = d => map[d] || (map[d] = { date:d, weight:"", kcal:0, protein:0, cost:0, workouts_done:0, bike_minutes:0 });
+    Object.keys(db.checkins).forEach(d => { slot(d).weight = db.checkins[d].weight; });
+    db.meals.forEach(m => { const s = slot(m.date); s.kcal += Number(m.kcal)||0; s.protein += Number(m.protein)||0; s.cost += Number(m.price)||0; });
+    db.workouts.forEach(w => { if(w.done === "TRUE" || w.done === true) slot(w.date).workouts_done++; });
+    Object.keys(db.bike).forEach(d => { slot(d).bike_minutes = db.bike[d]; });
+    rows = Object.values(map).sort((a,b)=> a.date < b.date ? -1 : 1);
+  }
+  const tb = document.querySelector("#historyTable tbody");
+  tb.innerHTML = rows.slice().reverse().map(r => `<tr><td>${r.date}</td><td>${r.weight === "" ? "—" : r.weight}</td><td>${r.kcal}</td><td>${r.protein}</td><td>${r.cost}</td><td>${r.workouts_done}</td><td>${r.bike_minutes}</td></tr>`).join("");
+  const last7 = rows.slice(-7);
+  if(last7.length){
+    const avg = k => Math.round(last7.reduce((a,r) => a + (Number(r[k])||0), 0) / last7.length * 10) / 10;
+    document.getElementById("weekAvg").textContent =
+      `直近${last7.length}日平均：kcal ${avg("kcal")} ／ 蛋白 ${avg("protein")} g ／ 食費 ${avg("cost")} 円 ／ バイク ${avg("bike_minutes")} 分`;
+  }
+}
+
+/* ---------- ホーム描画 ---------- */
+function renderHome(){
+  const rot = rotationOf(curDate);
+  document.getElementById("homeDateLabel").textContent = curDate + "（" + "日月火水木金土"[parseDate(curDate).getDay()] + "）";
+  document.getElementById("homeRotation").textContent = rot;
+  document.getElementById("bikeTargetLabel").textContent = bikeTarget(curDate);
+  document.getElementById("homeBike").textContent = Number(dayData.bike_minutes)||0;
+
+  const ci = dayData.checkin;
+  document.getElementById("homeCheckin").innerHTML = ci
+    ? `体重 ${ci.weight || "—"} kg ／ 睡眠 ${ci.sleep_h || "—"} h<br>体調 ${ci.condition ?? "—"} ／ 膝 ${ci.knee_pain ?? "—"}${ci.waist_cm ? `<br>ウエスト ${ci.waist_cm} cm` : ""}${ci.bodyfat_pct ? `<br>体脂肪率 ${ci.bodyfat_pct} %` : ""}`
+    : "未入力";
+  if(ci){
+    document.getElementById("ciWeight").value = ci.weight ?? "";
+    document.getElementById("ciSleep").value = ci.sleep_h ?? "";
+    document.getElementById("ciCondition").value = ci.condition ?? "";
+    document.getElementById("ciKnee").value = ci.knee_pain ?? "";
+    document.getElementById("ciBodyfat").value = ci.bodyfat_pct ?? "";
+    document.getElementById("ciWaist").value = ci.waist_cm ?? "";
+    document.getElementById("ciNote").value = ci.note ?? "";
+  }
+  const knee = ci ? Number(ci.knee_pain) : NaN;
+  const warnHtml = (!isNaN(knee) && knee >= 4)
+    ? '<div class="warnbox">膝の痛みが4以上です。今日のスクワットとレッグエクステンションは可動域運動のみにしてください。</div>' : "";
+  document.getElementById("kneeWarnHome").innerHTML = warnHtml;
+  document.getElementById("kneeWarnForm").innerHTML = warnHtml;
+
+  const doneCount = (dayData.workouts || []).filter(w => w.done === true || w.done === "TRUE").length;
+  document.getElementById("homeTrainDone").textContent = doneCount;
+  document.getElementById("homeTrainNote").textContent = FOCUS_NOTE[rot];
+
+  const t = mealTotals();
+  document.getElementById("homeKcal").textContent = t.kcal;
+  document.getElementById("homeKcalLeft").textContent = Math.max(0, TARGET.kcal - t.kcal);
+  document.getElementById("barKcal").style.width = Math.min(100, t.kcal / TARGET.kcal * 100) + "%";
+  document.getElementById("homeProtein").textContent = t.protein;
+  document.getElementById("homeProteinLeft").textContent = Math.max(0, TARGET.protein - t.protein);
+  document.getElementById("barProtein").style.width = Math.min(100, t.protein / TARGET.protein * 100) + "%";
+  document.getElementById("homeCost").textContent = t.cost;
+
+  // 提案の初期値＝残量
+  document.getElementById("sgProtein").value = Math.max(0, TARGET.protein - t.protein);
+  document.getElementById("sgKcal").value = Math.max(0, TARGET.kcal - t.kcal);
+}
+
+function renderAll(){
+  renderHome(); renderMeals(); renderLibrary(); renderCospa(); renderTraining();
+}
+
+/* ---------- 設定・PIN ---------- */
+function currentPin(){
+  const db = localDb();
+  return (db.settings && db.settings.pin) || "";
+}
+async function savePin(){
+  const v = document.getElementById("pinSet").value.trim();
+  if(v && !/^\d{4}$/.test(v)){ toast("PINは4桁の数字にしてください"); return; }
+  const db = localDb(); db.settings.pin = v; saveLocal(db);
+  if(connected()){ try{ await api("saveSetting", { name:"pin", value: v }); }catch(e){} }
+  toast(v ? "PINを設定しました" : "PINを無効にしました");
+}
+function tryUnlock(){
+  const v = document.getElementById("pinInput").value;
+  if(v === currentPin()){
+    document.getElementById("lockscreen").style.display = "none";
+    sessionStorage.setItem("health_unlocked", "1");
+  } else {
+    document.getElementById("pinError").textContent = "PINが違います";
+  }
+}
+
+/* ---------- 共通 ---------- */
+function showTab(name){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll("section.page").forEach(s => s.classList.toggle("on", s.id === "page-" + name));
+  if(name === "history") loadHistory();
+  if(name === "flyer") loadDeals();
+  window.scrollTo({ top: 0 });
+}
+function setDate(v){ if(v){ curDate = v; loadDay(); } }
+function shiftDate(n){
+  const d = parseDate(curDate); d.setDate(d.getDate() + n);
+  curDate = fmtDate(d);
+  document.getElementById("datePick").value = curDate;
+  loadDay();
+}
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2200);
+}
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+/* ---------- 初期化 ---------- */
+(function init(){
+  document.getElementById("datePick").value = curDate;
+  const isConn = connected();
+  const badge = document.getElementById("connBadge");
+  badge.textContent = isConn ? "接続済み（シート連携）" : "未接続（デモ）";
+  if(isConn) badge.classList.add("ok");
+  document.getElementById("settingsConn").textContent = isConn ? "接続済み（シート連携）" : "未接続（デモモード：この端末内に保存）";
+  if(currentPin() && !sessionStorage.getItem("health_unlocked")){
+    document.getElementById("lockscreen").style.display = "flex";
+  }
+  renderStores();
+  loadDay().then(() => loadDeals());
+})();
+</script>
+</body>
+</html>
